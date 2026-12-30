@@ -157,6 +157,7 @@ function man(shirt,x,z,cap){const g=new THREE.Group();g.rotation.order='YXZ';g.p
  shoulders=shoulders||merge([[new THREE.SphereGeometry(.12,10,8),0xffffff,-.27,1.34,0],[new THREE.SphereGeometry(.12,10,8),0xffffff,.27,1.34,0],[new THREE.CylinderGeometry(.11,.27,.09,12),0xffffff,0,1.45,0]]);const sh=mesh(shoulders,new THREE.MeshLambertMaterial({color:shirt,vertexColors:true}),0,0,0,g);sh.scale.z=.8;g.userData.shirt.push(sh);tube(.07,.08,.14,skin,0,1.47,0,g);
  mesh(new THREE.SphereGeometry(.19,14,12),mat(skin),0,1.68,0,g).scale.y=1.12;const sk=skinKit(skin);mesh(sk.face,partMat,0,0,0,g);g.userData.kit=sk;
  if(puffs.length%3===1){mesh(BX(.11,.022,.025),mat(0x15100c),0,1.625,.183,g)}
+ g.userData.mouth=mesh(BX(.055,.012,.012),mat(0x2a0f0c),0,1.592,.188,g);
  g.userData.hair=mesh(hair(puffs.length%7),partMat,0,0,0,g);
  g.userData.arms=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*.32,1.36,0);g.add(a);g.userData.shirt&&g.userData.shirt.push(tube(.095,.06,.36,shirt,0,-.18,0,a));mesh(skinKit(skin).hand,partMat,0,-.46,0,a);if(!a.userData.f){const f=tube(.055,.045,.14,skin,0,-.4,0,a);a.userData.f=f}return a});
  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:pt,transparent:true,depthWrite:false}));g.add(sp);puffs.push(sp);sp.userData={o:Math.random()*2.4,d:1};return g}
@@ -261,7 +262,8 @@ const who=()=>(userBats?names:botNames)[bat[s]];
 const esc=v=>String(v).replace(/[<>&"]/g,'');
 let ov=[],ovDone=false,lastH=null;
 const clapS=new Audio('clap.mp3');let prevRun='',clapOff;
-function drawHud(h){if(prevRun&&h.run!==prevRun&&h.run!=='০-০'&&!SET.mute){clapS.currentTime=0;clapS.play().catch(()=>{});clearTimeout(clapOff);clapOff=setTimeout(()=>clapS.pause(),4000)}prevRun=h.run;const e=esc;$('score').innerHTML=`<div class="r1" style="--tc:${e(h.col)}"><span class="tn">${e(h.team)}</span><b>${e(h.run)}</b><small>ওভার ${e(h.ov)}</small></div><div class="r2"><span>🏏 ${e(h.a)}</span><span>${e(h.b)}</span></div><div class="r3">${h.balls.map(x=>`<i class="${x==='W'?'w':x==='৪'?'f':''}">${e(x)}</i>`).join('')}<em>${e(h.need)}</em></div>`}
+let best={},P=null;
+function drawHud(h){if(h.run==='০-০'&&h.need==='প্রথম ইনিংস'&&h.ov.startsWith('০.০'))best={};[h.a,h.b].forEach(x=>{const m=x.match(/^(.*) ([০-৯]+) \(/);if(!m)return;const r=+m[2].replace(/[০-৯]/g,d=>d.charCodeAt(0)-2534);if(!best[h.team]||r>best[h.team].r)best[h.team]={n:m[1],r}});if(prevRun&&h.run!==prevRun&&h.run!=='০-০'&&!SET.mute){clapS.currentTime=0;clapS.play().catch(()=>{});clearTimeout(clapOff);clapOff=setTimeout(()=>clapS.pause(),4000)}prevRun=h.run;const e=esc;$('score').innerHTML=`<div class="r1" style="--tc:${e(h.col)}"><span class="tn">${e(h.team)}</span><b>${e(h.run)}</b><small>ওভার ${e(h.ov)}</small></div><div class="r2"><span>🏏 ${e(h.a)}</span><span>${e(h.b)}</span></div><div class="r3">${h.balls.map(x=>`<i class="${x==='W'?'w':x==='৪'?'f':''}">${e(x)}</i>`).join('')}<em>${e(h.need)}</em></div>`}
 const hud=()=>{const n=userBats?names:botNames,line=i=>{const c=score[i]||[0,0];return `${n[i]} ${bn(c[0])} (${bn(c[1])})`};
  lastH={col:COL[userBats?'me':'bot'],team:userBats?team:botTeam,run:bn(runs)+'-'+bn(wk),ov:bn(balls/6|0)+'.'+bn(balls%6)+' / '+bn(OVERS),a:line(bat[s]),b:line(bat[s^1]),balls:ov,need:inn?`জিততে ${bn(Math.max(0,OVERS*6-balls))} বলে ${bn(Math.max(0,target-runs))} রান`:'প্রথম ইনিংস'};drawHud(lastH)};
 function panel(html,btns){const o=$('over');o.className='';o.innerHTML=html;o.style.display='flex';btns.forEach(([label,fn])=>{const b=document.createElement('button');b.className='pb '+(/বাতিল|ফিরে|বের/.test(label)?'red':['gold','blue','green','purple'][btns.findIndex(x=>x[0]===label)%4]);b.textContent=label;b.style.margin='8px';b.onclick=fn;o.appendChild(b)})}
@@ -269,7 +271,8 @@ const hide=()=>$('over').style.display='none';
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
 const pick=a=>a[Math.random()*a.length|0];
 const stats=()=>{try{return Object.assign({p:0,w:0,best:0},JSON.parse(store('sc-stats')||'{}'))}catch(e){return{p:0,w:0,best:0}}};
-const coins=()=>+store('sc-coins')||0,reward=w=>{const n=w===null?60:w?100:40;store('sc-coins',coins()+n);return '🪙 +'+bn(n)+' কয়েন পেলেন'};
+const coins=()=>+store('sc-coins')||0,rating=()=>+(store('sc-rating')??100)||0,reward=w=>{const d=w===null?0:w?10:-10,n=Math.max(0,rating()+d);store('sc-rating',n);return '⭐ রেটিং '+bn(n)+(d?(d>0?' (+১০)':' (−১০)'):'')};
+const near=(r,p)=>p>4||Math.abs((r.r??100)-rating())<=Math.max(50,rating()*.3)*(p+1);
 function record(won,mine){const d=stats();d.p++;if(won)d.w++;d.best=Math.max(d.best,mine);store('sc-stats',JSON.stringify(d))}
 const saveSet=()=>store('sc-set',JSON.stringify(SET));
 function nameScreen(){const sug=[0,1,2].map(()=>pick(['সখীপুর','কুয়াশা','শীতল','পিঠা','দুরন্ত','বাঘা','মাফলার'])+' '+pick(['টাইগার্স','একাদশ','রাইডার্স','ঝড়','কিংস']));
@@ -277,15 +280,15 @@ function nameScreen(){const sug=[0,1,2].map(()=>pick(['সখীপুর','ক�
 function menu(){state='home';const o=$('over'),d=stats(),colors=['#1f7a4d','#1d4ed8','#7c3aed','#0f766e','#ea580c','#111827','#db2777'];
  const seg=(k,list)=>'<div class="seg">'+list.map(([v,l])=>`<button data-k="${k}" data-v="${v}" class="${SET[k]==v?'on':''}">${l}</button>`).join('')+'</div>';
  o.className='home';o.style.display='flex';o.innerHTML=`<div class="hw">
- <div class="top"><button id="edit"><i style="background:${SET.color}">🏏</i><span id="hteam"></span> ✏️</button><span class="coin">🪙 ${bn(coins())}</span></div>
+ <div class="top"><button id="edit"><i style="background:${SET.color}">🏏</i><span id="hteam"></span> ✏️</button><span class="coin">⭐ ${bn(rating())}</span></div>
  <h1 class="logo">শীতের<br>শর্ট ক্রিজ</h1><div class="gap"></div>
  <button id="play" class="mode"><i>🏏</i><span>বট এর সাথে খেলুন<small>একা অনুশীলন ম্যাচ</small></span></button>
  <div class="pair"><button id="online" class="mode"><i>🌍</i>অনলাইন ম্যাচ<small>যে কোনো খেলোয়াড়</small></button><button id="friend" class="mode"><i>🤝</i>ফ্রেন্ড ম্যাচ<small>কোড দিয়ে বন্ধু</small></button></div>
- <button id="shop" class="mode"><i>🛒</i><span>দোকান<small>ব্যাট, ড্রেস, বল, হেলমেট কিনুন</small></span></button>
+ <button id="shop" class="mode"><i>🏆</i><span>টুর্নামেন্ট খেলুন<small>শীঘ্রই আসছে</small></span></button>
  <div class="rec"><span><b>${bn(d.p)}</b>ম্যাচ</span><span><b>${bn(d.w)}</b>জয়</span><span><b>${bn(d.best)}</b>সেরা রান</span></div>
  <details><summary>⚙️ সেটিংস</summary><div class="card opt"><h3>জার্সির রং</h3><div class="sw">${colors.map(c=>`<button data-k="color" data-v="${c}" style="background:${c}" class="${SET.color===c?'on':''}" aria-label="রং"></button>`).join('')}</div>
  <h3>ওভার</h3>${seg('overs',[[1,'১'],[2,'২'],[3,'৩'],[5,'৫']])}<h3>বলের গতি</h3>${seg('speed',[[1.2,'সহজ'],[1,'মাঝারি'],[.84,'কঠিন']])}<h3>শব্দ</h3>${seg('mute',[[0,'🔊 চালু'],[1,'🔇 বন্ধ']])}<button id="rules" class="ghost" style="margin-top:12px">📖 খেলার নিয়ম</button></div></details><a class="dev" href="https://www.facebook.com/share/1G9SoqUYcU/" target="_blank" rel="noopener">Developed By<b>Milon Hasan</b></a></div>`;
- $('hteam').textContent=team;$('online').onclick=online;$('shop').onclick=shop;$('friend').onclick=friend;$('play').onclick=()=>{o.className='';start()};$('edit').onclick=nameScreen;
+ $('hteam').textContent=team;$('online').onclick=online;$('shop').onclick=tourney;$('friend').onclick=friend;$('play').onclick=()=>{o.className='';start()};$('edit').onclick=nameScreen;
  $('rules').onclick=()=>panel('<p style="text-align:left;max-width:420px"><b>ব্যাটিং:</b> বাম পাশের জয়স্টিকে ব্যাটারকে সরান। বল দেখে নিজে বুঝে ডান পাশের ৪, সিঙ্গেল বা ডিফেন্স চাপুন। চাপার সময় জয়স্টিক যেদিকে ধরবেন, শট সেদিকে যাবে।<br>বল মিস করলে বোল্ড বা এলবিডব্লিউ হতে পারেন। প্রতিটা আউটে রিভিউ নেওয়া যায়।<br><br><b>বোলিং:</b> ইনিংসের শুরুতে আর ওভার শেষে ফিল্ডার টেনে বসান। প্রতি বলে গোল দাগ টেনে জায়গা ঠিক করে "বল করো" চাপুন।</p>',[['ফিরে যান',menu]]);
  o.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;SET[k]=k==='color'?b.dataset.v:+b.dataset.v;COL.me=SET.color;saveSet();const y=o.scrollTop,op=o.querySelector('details').open;menu();o.querySelector('details').open=op;o.scrollTop=y})}
 function home(){state='home';say('');ann('');$('score').textContent='';$('skip').style.display=$('rv').style.display='none';team=store('sc-team')||'';if(!team){nameScreen();return}menu()}
@@ -324,6 +327,27 @@ function anthemStep(dt){
  flags.forEach((m,i)=>{if(walk(m,[-3.2,0,3.2][i],-9.6,6*dt)<.1)m.rotation.y=0});
  shake.forEach((m,i)=>{if(walk(m,(i%6-2.5)*1.25+(i<6?0:.6),i<6?-6:-7.6,6*dt)<.1){m.rotation.y=0;onChest(m)}else rest2(m)});
  cheer=0;if(t>T_END+21&&(!net||net.host))toss()}
+const liveCam=new THREE.PerspectiveCamera(48,16/9,.1,200);
+const hidden=()=>[A,B,bowler,keeper,ump,...F];
+function party(side,done){clearCast();hide();say('');shots(false);$('joy').style.display='none';hidden().forEach(m=>m.visible=false);
+ const other=side==='me'?'bot':'me',tn=side==='me'?team:botTeam,mom=best[tn]||{n:(side==='me'?names:botNames)[0],r:0};
+ const mk=(k,x,z)=>{const m=add(0x333333,x,z);dress(m,k);return m};
+ const W=[0,1,2,3,4,5].map(i=>{const m=mk(side,(i-2.5)*1.5,-7-(i%2));m.userData.mouth.visible=false;const q=mesh(new THREE.TorusGeometry(.042,.01,6,12,Math.PI),mat(0xffffff),0,1.605,.19,m);q.rotation.z=Math.PI;return m});
+ const L=[0,1,2,3,4,5].map(i=>{const m=mk(other,-3-i*.9,-3-(i%3));m.userData.tears=[-.06,.06].map(x=>mesh(new THREE.SphereGeometry(.022,6,4),mat(0x7fd4ff),x,1.62,.2,m));return m});
+ state='party';t=0;P={W,L,done,mom,side,tn,g:null,clap:0};$('skip').style.display='block';ann(tn+' জিতেছে! 🎉')}
+function partyEnd(){const d=P&&P.done;if(!d)return;P.done=null;clapS.pause();clearCast();ann('');say('');cheer=0;hidden().forEach(m=>m.visible=true);state='idle';d()}
+function partyStep(dt){const{W,L,mom}=P,h=W[0],arms=(m,x,z)=>m.userData.arms.forEach((a,i)=>a.rotation.set(x,0,(i?1:-1)*z));
+ L.forEach((m,i)=>{walk(m,-19,-3-(i%3),1.7*dt);m.userData.tears.forEach((q,j)=>q.position.y=1.62-((t*1.4+j*.5+i*.2)%1)*.35)});
+ if(t<6){W.forEach((m,i)=>{const pair=(i>>1)*2.6-2.6,hug=t>3;if(hug){walk(m,pair+(i%2?.24:-.24),-7,3*dt);m.rotation.y=i%2?-1.57:1.57;arms(m,-1.45,.05)}else arms(m,0,2.7);m.position.y=hug?0:Math.abs(Math.sin(t*7+i))*.55});cheer=1}
+ else if(t<12){say('🙌 সেরা খেলোয়াড়কে কাঁধে তুলে উদযাপন');walk(h,0,-7,4*dt);h.position.y=.7+Math.abs(Math.sin(t*3))*1.7;arms(h,0,2.6);W.slice(1).forEach((m,i)=>{const q=i*1.2566;if(walk(m,Math.sin(q)*.9,-7+Math.cos(q)*.9,4*dt)<.1){m.rotation.y=q+Math.PI;arms(m,-2.6,.2)}});cheer=1}
+ else if(t<16){say('👋 দর্শকদের অভিবাদন');h.position.y=0;W.forEach((m,i)=>{if(walk(m,(i-2.5)*1.8,-7,4*dt)<.1){m.rotation.y=0;arms(m,0,2.6+Math.sin(t*9+i)*.35)}});cheer=1}
+ else{if(!P.g){P.g=add(0xf4f1e8,0,-16,0x555555);const c=new THREE.Group();c.position.set(0,1.15,.42);P.g.add(c);tube(.17,.07,.26,0xffc933,0,.2,0,c);tube(.03,.03,.14,0xffc933,0,0,0,c);box(.22,.08,.22,0x5a3515,0,-.1,0,c);P.cup=c}
+  W.forEach((m,i)=>{m.position.y=0;const x=i?(i<4?-1:1)*(1.6+(i%3)*.8):0;if(walk(m,x,i?-7.8:-7,3*dt)<.1){m.rotation.y=i?0:3.14;arms(m,i?-1.3-Math.abs(Math.sin(t*10))*.3:-1.2,i?-.15:0)}});
+  if(t<20)say('🎖️ প্রধান অতিথি পুরস্কার নিয়ে আসছেন');
+  if(walk(P.g,0,-8.1,2.6*dt)<.1){P.g.rotation.y=0;arms(P.g,-1.2,0)}
+  if(t>20){if(!P.clap){P.clap=1;if(!SET.mute){clapS.currentTime=0;clapS.play().catch(()=>{})}h.add(P.cup);h.rotation.y=0;ann('🏆 ম্যান অফ দ্য ম্যাচ: '+mom.n+' ('+bn(mom.r)+' রান)')}say('👏 ম্যান অফ দ্য ম্যাচ: '+mom.n);arms(h,-1.25,0);cheer=1}
+  if(t>26)partyEnd()}}
+function tourney(){const d=document.createElement('div');d.className='tp';d.innerHTML='<div><i>🏆</i><h2>টুর্নামেন্ট</h2><p>শীঘ্রই আসছে…<br>দয়া করে অপেক্ষা করুন</p><button class="pb purple">ঠিক আছে</button></div>';d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d)}
 function cere(dt){if(t>=T_END){anthemStep(dt);return}if(t>5.8&&t<T_FIRE&&t>clapT){clapT=t+1.3;const c=cheer;applause(false);cheer=c}const g=cast[0],arm=g.userData.arms[1];if(t>7&&talk===0)$('ann').textContent='';
  const still=m=>{m.position.y=0;m.userData.legs.forEach(l=>l.rotation.x=0)};
  if(t<3.8){dig.forEach((m,i)=>{if(walk(m,DIG[i][0],DIG[i][1],2.2*dt)<.1)m.rotation.y=0})}
@@ -489,7 +513,7 @@ function walkOff(dt){const x=tentX(),far=gone===B;
  else if(walkP===1){say('🏏 নতুন ব্যাটার আসছে');if(walk(gone,far?-1.3:.7,far?-10.8:0,4.8*dt)<.1){gone.rotation.y=0;gone.userData.legs.forEach(l=>l.rotation.x=0);walkP=2;t=0}}
  else if(t>.6){gone.visible=true;endBall()}}
 function endBall(){if(over()){shots(false);if(!inn){inn=1;target=runs+1;userBats=!userBats;state='idle';if(net){const p=`টার্গেট ${bn(target)} রান। পালা বদল হচ্ছে…`,html=`<h1>ইনিংস শেষ</h1><p>${p}</p>`;send({c:'panel',h:'ইনিংস শেষ',p});setTimeout(()=>net&&innings(),4000);return panel(html,[])}return panel(`<h1>ইনিংস শেষ</h1><p>টার্গেট ${bn(target)} রান। এবার ${userBats?'আপনার ব্যাটিং':'আপনার বোলিং'}।</p>`,[['শুরু করুন',innings]])}
-  const chase=runs>=target,tie=runs===target-1,win=chase===userBats;state='idle';if(net){const h=tie?'ম্যাচ টাই!':(win?team:botTeam)+' জিতেছে! 🏆',p=`শেষ ইনিংস ${bn(runs)}/${bn(wk)}, টার্গেট ${bn(target)}`,html=`<h1>${esc(h)}</h1><p>${p}</p>`;send({c:'panel',h,p,end:true,win:tie?null:!win});return panel(html+`<p>${reward(tie?null:win)}</p>`,[['হোমে যান',quit]])}record(win&&!tie,userBats?runs:target-1);return panel(`<h1>${tie?'ম্যাচ টাই!':win?team+' জিতেছে! 🏆':botTeam+' জিতেছে'}</h1><p>শেষ ইনিংস ${bn(runs)}/${bn(wk)}, টার্গেট ${bn(target)}</p><p>${reward(tie?null:win)}</p>`,[['আবার খেলুন',start],['হোম',home]])}
+  const chase=runs>=target,tie=runs===target-1,win=chase===userBats;state='idle';if(net){const h=tie?'ম্যাচ টাই!':(win?team:botTeam)+' জিতেছে! 🏆',p=`শেষ ইনিংস ${bn(runs)}/${bn(wk)}, টার্গেট ${bn(target)}`,html=`<h1>${esc(h)}</h1><p>${p}</p>`;send({c:'panel',h,p,end:true,win:tie?null:!win});const rw=reward(tie?null:win),end=()=>panel(html+`<p>${rw}</p>`,[['হোমে যান',quit]]);return tie?end():party(win?'me':'bot',end)}record(win&&!tie,userBats?runs:target-1);const rw=reward(tie?null:win),end=()=>panel(`<h1>${tie?'ম্যাচ টাই!':win?team+' জিতেছে! 🏆':botTeam+' জিতেছে'}</h1><p>শেষ ইনিংস ${bn(runs)}/${bn(wk)}, টার্গেট ${bn(target)}</p><p>${rw}</p>`,[['আবার খেলুন',start],['হোম',home]]);return tie?end():party(win?'me':'bot',end)}
  if(legal&&balls%6===0){[A,B].forEach(m=>m.rotation.y=0);swapEnds=s!==sSeen;const k=2+(balls/6)%2;nb=k;state='change';t=0;shots(false);[bowler,F[k]].forEach(m=>m.userData.legs.forEach(l=>l.rotation.x=0));from0.set(F[k].position.x,0,F[k].position.z);ann('ওভার শেষ! নতুন বোলার, ব্যাটাররাও প্রান্ত বদলাচ্ছেন।');say('📹 ড্রোন ক্যাম · প্রান্ত বদল');return}next()}
 let nb=2,dt_=0,sSeen=0;
 let swapEnds=false;
@@ -510,7 +534,8 @@ function walk(m,x,z,sp){const dx=x-m.position.x,dz=z-m.position.z,d=Math.hypot(d
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.04);last=now;$('mb').style.display=state==='home'?'none':'block';if(paused){R.render(S,C);return}t+=dt;dt_=dt;const p=ball.position;clockT+=dt;
  if((userBats||net)&&(state==='ready'||state==='bowl'))A.position.x=Math.max(.1,Math.min(1.4,A.position.x+(net&&!userBats?rx:jx)*1.5*dt));
- if(net&&!net.host&&state!=='cere'&&state!=='toss'){if(['done','appeal','review'].includes(state))umpire()}
+ if(net&&!net.host&&state!=='cere'&&state!=='toss'&&state!=='party'){if(['done','appeal','review'].includes(state))umpire()}
+ else if(state==='party')partyStep(dt);
  else if(state==='cere')cere(dt);
  else if(state==='toss'&&tossU){if(flip>=0)flip+=dt;holdCoin()}
  else if(state==='ready'){const k=Math.min(t/1.8,1);bowler.position.set(1.05,Math.abs(Math.sin(t*10))*.1,-14+2.8*k);const q=-Math.max(0,k-.5)*2*Math.PI;bowler.userData.arms[1].rotation.x=q;p.set(1.5,bowler.position.y+1.75-.58*Math.cos(q),bowler.position.z-.58*Math.sin(q));
@@ -541,9 +566,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  if(state==='toss'){camT.set(0,3,.4);look.set(0,1.9,-5)}
  if(state==='home'){camT.set(Math.sin(now/7000)*8,8,3+Math.cos(now/7000)*3);look.set(0,2,-13)}
  if(state==='walk'){const g=gone.position;camT.set(g.x*.7,8,g.z+12);look.set(g.x,1,g.z)}
+ if(state==='party'){camT.set(Math.sin(t*.25)*4,4.5,4);look.set(0,1.4,-7)}
  if(state==='change'){camT.set(0,15,0);look.set(0,0,-11)}
  if(state==='cere'&&cast[0]){const g=cast[0].position;
-  if(t>=T_END){camT.set(0,3.6,2.4);look.set(0,1.5,-8)}
+  if(t>=T_END){const q=(t-T_END)*.31;camT.set(Math.sin(q)*9,3+5*Math.sin(q/2),-7.5+Math.cos(q)*9);look.set(0,1.3,-7.5)}
   else if(t<T_SHAKE){camT.set(0,3.2,4.6);look.set(0,1.3,-2.2)}
   else if(t<T_LEAVE-6){const z=dig[0]?dig[0].position.z:-6;camT.set(0,6.5,Math.max(z,-9)+10);look.set(0,.9,Math.max(z,-9))}
   else if(t<T_FIRE){camT.set(-2,10,-1);look.set(-3,1.5,-17)}
@@ -552,8 +578,10 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000
  puffs.forEach(q=>{const u=(now/1000+q.userData.o)%2.4;q.visible=u<1;q.position.set(0,1.63+u*.18,q.userData.d*(.22+u*.45));q.scale.setScalar(.14+u*.5);q.material.opacity=(1-u)*.5});
  smoke.forEach((q,i)=>{const u=(now/2000+i/8)%1;q.position.set(.4+Math.sin(u*6+i)*.2,1.2+u*2,0);q.scale.setScalar(.3+u*.8);q.material.opacity=(1-u)*.5});
  const bt=now/300|0;blink.forEach((m,i)=>m.material=LM[(i+bt)%(i<88?2:4)]);beams.forEach((g,i)=>g.rotation.set(Math.sin(now/900+i)*.6,0,Math.sin(now/700+i*2)*.7));rb.forEach((l,i)=>l.intensity=.5+.4*Math.sin(now/260+i*Math.PI));
- talk=Math.max(0,talk-dt);spk.forEach(g=>g.scale.setScalar(talk?1+Math.abs(Math.sin(now/70))*.07:1));fly_(now);feed();camPan.rotation.y=Math.sin(now/1500)*.5;const rep=state==='review'&&t<T_AD;$('msg').style.top=state==='review'||(state==='cere'&&t>14&&t<36)?'58%':'26%';if(net){document.body.classList.toggle('nobat',!iBat());document.body.classList.toggle('nobowl',iBat());if(iBat())spot.visible=false;else if(state==='aim')spot.visible=true;push(now)}ledScr.material=rep?repMat:boardMat;if(rep)reviewShot();R.render(S,C)}
-$('skip').onclick=()=>{if(state==='review'){if(t<T_V)t=T_V;return}if(net&&!net.host)return send({c:'skip'});rest2(ump);toss()};$('fs').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
+ talk=Math.max(0,talk-dt);spk.forEach(g=>g.scale.setScalar(talk?1+Math.abs(Math.sin(now/70))*.07:1));fly_(now);feed();camPan.rotation.y=Math.sin(now/1500)*.5;const rep=state==='review'&&t<T_AD;$('msg').style.top=state==='review'||(state==='cere'&&t>14&&t<36)?'58%':'26%';if(net){document.body.classList.toggle('nobat',!iBat());document.body.classList.toggle('nobowl',iBat());if(iBat())spot.visible=false;else if(state==='aim')spot.visible=true;if(state!=='party')push(now)}const live=state==='cere';
+ if((live&&t<T_END)||state==='party')cast.forEach((m,i)=>m.userData.mouth.scale.y=Math.sin(now/90+i*2)>0?3:.6);else if(live)cast.forEach(m=>m.userData.mouth.scale.y=1);
+ ledScr.material=rep||live?repMat:boardMat;if(live){const f=t>=T_END?V().set(0,0,-7.5):cast[0]?cast[0].position:V(),w=t>=T_END?7:4.5;liveCam.position.set(f.x+Math.sin(now/2500),2.4,f.z+w);liveCam.lookAt(f.x,1.2,f.z);ledScr.visible=false;R.setRenderTarget(rt);R.render(S,liveCam);R.setRenderTarget(null);ledScr.visible=true}if(rep)reviewShot();R.render(S,C)}
+$('skip').onclick=()=>{if(state==='party')return partyEnd();if(state==='review'){if(t<T_V)t=T_V;return}if(net&&!net.host)return send({c:'skip'});rest2(ump);toss()};$('fs').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
 // অনলাইন ম্যাচ: যে রুম খোলে তার ফোন খেলা চালায়, অন্য ফোন দেখে আর বাটন পাঠায়
 let net=null,peer=null,netT=0,myName='';
 const PRE='sakhipur-crease-v1-',send=m=>{if(net&&net.c.open)net.c.send(m)};
@@ -561,7 +589,7 @@ const iBat=()=>net.host?userBats:!userBats;
 let gen=0;const BOTS=[...botNames];
 const mkPeer=id=>new Promise((ok,no)=>{const g=gen,p=id?new Peer(id):new Peer(),fail=e=>{clearTimeout(tm);p.destroy();no(e)},tm=setTimeout(()=>fail({type:'timeout'}),12000);p.on('open',()=>{if(g!==gen)return fail({type:'cancel'});clearTimeout(tm);ok(p)});p.on('error',e=>{if(!p.open)fail(e)})});
 function noServer(e,retry){panel(`<h1>সার্ভারে যুক্ত হওয়া যায়নি</h1><p>ফাইল ভিউয়ারে অনলাইন খেলা আটকে যেতে পারে। ফাইলটা ওয়েবসাইটে রেখে Chrome-এ লিংক খুলুন, আর ইন্টারনেট দেখুন।</p><small>কোড: ${esc(e&&e.type||'unknown')}</small>`,[['আবার চেষ্টা',retry],['ফিরে যান',quit]])}
-const dial=id=>new Promise(ok=>{const c=peer.connect(id,{reliable:true,serialization:'json'});const end=v=>{clearTimeout(tm);peer.off('error',err);if(!v)c.close();ok(v)},err=()=>end(null),tm=setTimeout(end,8000,null);peer.on('error',err);c.once('data',m=>end(m.c==='hi'?{c,name:m.name}:null))});
+const dial=id=>new Promise(ok=>{const c=peer.connect(id,{reliable:true,serialization:'json'});const end=v=>{clearTimeout(tm);peer.off('error',err);if(!v)c.close();ok(v)},err=()=>end(null),tm=setTimeout(end,8000,null);peer.on('error',err);c.once('data',m=>end(m.c==='hi'?{c,name:m.name,r:m.r}:null))});
 function quit(){gen++;const p=peer;net=null;peer=null;try{p&&p.destroy()}catch(e){}botNames.splice(0,6,...BOTS);clearCast();closeMenu();COL.bot=0xc0392b;stageMen.forEach(q=>q.visible=true);ump.visible=true;flip=-1;tossU=null;inn=0;bowled=false;stumps.forEach(o=>o.rotation.x=0);try{speechSynthesis.cancel()}catch(e){}document.body.classList.remove('guest','nobat','nobowl');shots(false);act('');pend=sig=null;rec=[];noB=free=false;A.visible=B.visible=true;spot.visible=false;home()}
 function wait(title,extra=''){panel(`<div class="radar"><b></b><b></b><b></b><i>🏏</i></div><h1>${title}</h1>${extra}`,[['বাতিল',quit]])}
 function lost(){net=null;state='idle';shots(false);act('');$('rv').style.display='none';panel('<h1>সংযোগ কেটে গেছে</h1>',[['হোমে যান',quit]])}
@@ -572,14 +600,14 @@ function prep(){myName=team;try{ac=ac||new AudioContext();ac.resume()}catch(e){}
 // যে কেউ: ৬টা অপেক্ষার ঘর খুঁজে দেখা, কেউ না থাকলে নিজে অপেক্ষা করা
 async function online(){if(!prep())return;const g=gen;wait('আপনার প্রতিপক্ষ খোঁজা হচ্ছে…');try{
  for(let i=0;i<8;i++){peer&&peer.destroy();try{peer=await mkPeer(PRE+'m'+i)}catch(e){if(g!==gen)return;if(e.type!=='unavailable-id')throw e;
-   peer=await mkPeer();const r=await dial(PRE+'m'+i);if(g!==gen)return;if(r)return join(r);continue}
+   peer=await mkPeer();const r=await dial(PRE+'m'+i);if(g!==gen)return;if(r){if(near(r,0))return join(r);r.c.close()}continue}
   hostRoom(true);if(i)seek(i,g);return}
  throw {type:'busy'}}catch(e){if(g===gen)noServer(e,online)}}
 function join(r){link(r.c,false,clean(r.name));r.c.send({c:'join',name:myName});wait('প্রতিপক্ষ পাওয়া গেছে: '+clean(r.name))}
 // অপেক্ষার সময় আগের ঘরগুলোতে কেউ এলো কি না বারবার দেখা
-async function seek(i,g){while(g===gen&&!net){await new Promise(ok=>setTimeout(ok,4000));for(let j=0;j<i&&g===gen&&!net;j++){const r=await dial(PRE+'m'+j);if(!r)continue;if(g!==gen||net){r.c.close();return}join(r);peer.disconnect();return}}}
+async function seek(i,g){let pass=0;while(g===gen&&!net){await new Promise(ok=>setTimeout(ok,4000));pass++;for(let j=0;j<i&&g===gen&&!net;j++){const r=await dial(PRE+'m'+j);if(!r)continue;if(!near(r,pass)){r.c.close();continue}if(g!==gen||net){r.c.close();return}join(r);peer.disconnect();return}}}
 const clean=s=>String(s).replace(/[<>&"]/g,'').slice(0,24);
-function hostRoom(auto,code){peer.on('connection',c=>{c.on('open',()=>{if(net){c.send({c:'busy'});setTimeout(()=>c.close(),500);return}c.send({c:'hi',name:myName})});
+function hostRoom(auto,code){peer.on('connection',c=>{c.on('open',()=>{if(net){c.send({c:'busy'});setTimeout(()=>c.close(),500);return}c.send({c:'hi',name:myName,r:rating()})});
  c.on('data',function first(m){if(m.c!=='join'||net)return;c.off('data',first);link(c,true,clean(m.name));
   if(auto){peer.disconnect();wait('প্রতিপক্ষ পাওয়া গেছে: '+botTeam);setTimeout(begin,1800)}else panel(`<h1>${botTeam} রুমে ঢুকেছে</h1>`,[['▶ স্টার্ট',begin],['বাতিল',quit]])})})}
 function friend(){if(!prep())return;panel('<h1>ফ্রেন্ড ম্যাচ</h1>',[['রুম খুলুন',openRoom],['সার্চ দিন',search],['ফিরে যান',menu]])}
@@ -601,8 +629,9 @@ function push(now){if(!net||!net.host||['home','cere','toss'].includes(state)||n
   spot:[spot.visible,spot.position.x,spot.position.z],ui:UI.map(k=>{const e=$(k);return[e.style.display,k==='shots'||k==='joy'||k==='rv'?null:e.textContent]}),live:[...$('shots').children].map(b=>b.className),board:lastB,hud:lastH,pend:pend&&{how:pend.how,end:pend.end,out:pend.out}})}
 function fromHost(m){if(m.c==='bye')return lost();if(m.c==='cere')return start();if(m.c==='toss')return toss();if(m.c==='flip')return doFlip(m.v,m.r);
  if(m.c==='go'){userBats=m.userBats;clearCast();flip=-1;state='idle';if(!tents.length)makeTents();hide();ready();gear();const b=userBats?'me':'bot',f=userBats?'bot':'me';dress(A,b);dress(B,b);[bowler,keeper,...F].forEach(v=>dress(v,f));rec=[];return}
+ if(m.c==='panel'&&m.end){const rw=reward(m.win),end=()=>panel(`<h1>${esc(m.h)}</h1><p>${esc(m.p)}</p><p>${rw}</p>`,[['হোমে যান',quit]]);return m.win===null?end():party(m.win?'bot':'me',end)}
  if(m.c==='panel')return panel(`<h1>${esc(m.h)}</h1><p>${esc(m.p)}</p>`+(m.end?`<p>${reward(m.win)}</p>`:''),m.end?[['হোমে যান',quit]]:[]);
- if(m.c!=='s')return;const was=state;({state,sig,userBats,noB}=m);t=m.t;gone=m.gone?B:A;swing=m.swing;
+ if(m.c!=='s'||state==='party')return;const was=state;({state,sig,userBats,noB}=m);t=m.t;gone=m.gone?B:A;swing=m.swing;
  pose({o:m.o.map((v,i)=>i?{p:V3(v.p),r:v.r,a:v.a.map(a=>[Q(a[0]),a[1]]),l:v.l}:{p:V3(v)}),s:m.s,bat:m.bat});[A.visible,B.visible]=m.vis;
  spot.visible=m.spot[0];spot.position.set(m.spot[1],.05,m.spot[2]);
  UI.forEach((k,i)=>{const e=$(k),[d,x]=m.ui[i];e.style.display=d;if(x!==null&&e.textContent!==x)e.textContent=x});[...$('shots').children].forEach((b,i)=>b.className=m.live[i]);
@@ -628,3 +657,9 @@ $('score').style.whiteSpace='pre-line';home();requestAnimationFrame(loop);
 #score .r1 *,#score .r2 *,#score .r3 *{font-size:10px!important;line-height:1.3!important}
 #score .r1 b{font-size:14px!important;padding:0 5px!important;min-width:0!important}
 #score .r3 i{width:13px!important;height:13px!important;min-width:13px!important;font-size:8px!important}</style>
+<style>.tp{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#000b;color:#fff;text-align:center}
+.tp>div{width:min(300px,85vw);padding:24px;border-radius:22px;background:linear-gradient(160deg,#1d2b64,#0b1430);border:2px solid #ffd36a;box-shadow:0 0 40px #ffd36a66;animation:tpop .5s cubic-bezier(.2,1.6,.4,1)}
+.tp i{font-size:56px;display:block;animation:tbob 1.2s ease-in-out infinite alternate}@keyframes tpop{from{transform:scale(.3);opacity:0}}@keyframes tbob{to{transform:translateY(-10px) rotate(8deg)}}
+#load::before{content:'';position:absolute;inset:0;z-index:2;background:linear-gradient(110deg,transparent 40%,#ffe9a833 50%,transparent 60%);animation:shine 2.2s linear infinite}@keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#load::after{content:'✦ by PPX ✦';position:absolute;z-index:3;left:0;right:0;bottom:7%;text-align:center;color:#ffd36a;font-weight:800;font-size:18px;letter-spacing:5px;text-shadow:0 0 16px #ffb800;animation:tpop 1.4s ease-out}
+#load svg{filter:drop-shadow(0 0 18px #ffd36a55)}</style>
